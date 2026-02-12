@@ -1,5 +1,9 @@
 use std::{collections::BTreeMap, fmt::Display};
 
+use axum::{
+    http::header,
+    response::{IntoResponse, Response},
+};
 use chrono_tz::Europe::Prague;
 use icalendar::{CalendarDateTime, Component, EventLike};
 
@@ -14,7 +18,7 @@ pub struct Calendar {
 #[derive(Clone)]
 pub struct CalendarIterated<'c, T>
 where
-    T: Iterator<Item = &'c Event> + Clone,
+    T: Iterator<Item = &'c Event>,
 {
     pub events: T,
     pub calendar: &'c Calendar,
@@ -43,7 +47,7 @@ impl From<Fittable> for Calendar {
 
 impl<'c, T> From<CalendarIterated<'c, T>> for icalendar::Calendar
 where
-    T: Iterator<Item = &'c Event> + Clone,
+    T: Iterator<Item = &'c Event>,
 {
     fn from(value: CalendarIterated<'c, T>) -> Self {
         let mut cal = icalendar::Calendar::new();
@@ -112,5 +116,18 @@ where
 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         icalendar::Calendar::from(self.clone()).fmt(f)
+    }
+}
+
+impl<'c, T> IntoResponse for CalendarIterated<'c, T>
+where
+    T: Iterator<Item = &'c Event>,
+{
+    fn into_response(self) -> Response {
+        (
+            [(header::CONTENT_TYPE, "text/calendar")],
+            icalendar::Calendar::from(self).to_string(),
+        )
+            .into_response()
     }
 }

@@ -1,26 +1,14 @@
-use std::fs::read_to_string;
-
-use crate::{
-    ical::{Calendar, CalendarIterated},
-    json::{EventType, Fittable},
-};
+use axum::{Router, routing::get};
 
 pub mod ical;
 pub mod json;
+pub mod query;
+pub mod route;
 
-fn main() {
-    let data = read_to_string("data/cached/fittable.json").unwrap();
-    let data: Fittable = serde_json::from_str(&data).unwrap();
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/", get(route::calendar));
 
-    let cal = Calendar::from(data);
-
-    let cal = CalendarIterated {
-        events: cal
-            .events
-            .iter()
-            .filter(|e| e.event_type == EventType::Lecture),
-        calendar: &cal,
-    };
-
-    println!("{cal}");
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }

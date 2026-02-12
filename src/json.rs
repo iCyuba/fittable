@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use strum::Display;
+use strum::{Display, EnumCount, EnumIter};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Fittable {
@@ -28,7 +28,20 @@ pub struct Event {
     pub links: Links,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Display)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    Display,
+    EnumIter,
+    EnumCount,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum EventType {
     #[strum(to_string = "Přednáška")]
