@@ -11,16 +11,10 @@ use axum_extra::{
 use thiserror::Error;
 use uuid::Uuid;
 
-pub struct Credentials(Basic, Uuid);
-
-impl Credentials {
-    pub fn username(&self) -> &str {
-        self.0.username()
-    }
-
-    pub fn token(&self) -> Uuid {
-        self.1
-    }
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+pub struct Credentials {
+    pub username: String,
+    pub token: Uuid,
 }
 
 type Base = TypedHeader<Authorization<Basic>>;
@@ -37,9 +31,10 @@ where
     ) -> Result<Self, Self::Rejection> {
         let TypedHeader(Authorization(basic)) = Base::from_request_parts(parts, state).await?;
 
-        let uuid = basic.password().parse()?;
+        let username = urlencoding::encode(basic.username()).into_owned();
+        let token = basic.password().parse()?;
 
-        Ok(Credentials(basic, uuid))
+        Ok(Credentials { username, token })
     }
 }
 

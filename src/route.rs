@@ -6,8 +6,10 @@ use axum::{
 use thiserror::Error;
 
 use crate::{
-    auth::Credentials, data::CalendarData, ical::CalendarIterated, query::EventTypeQuery,
-    ratelimit::RateLimitError,
+    auth::Credentials,
+    data::{CalendarData, CalendarDataError},
+    ical::CalendarIterated,
+    query::EventTypeQuery,
 };
 
 #[derive(Debug, Error)]
@@ -16,7 +18,7 @@ pub enum CalendarError {
     Uuid(#[from] uuid::Error),
 
     #[error(transparent)]
-    RateLimit(#[from] RateLimitError),
+    Data(#[from] CalendarDataError),
 }
 
 impl IntoResponse for CalendarError {
@@ -24,7 +26,14 @@ impl IntoResponse for CalendarError {
         match self {
             CalendarError::Uuid(err) => (StatusCode::BAD_REQUEST, err.to_string()),
 
-            CalendarError::RateLimit(err) => (StatusCode::TOO_MANY_REQUESTS, err.to_string()),
+            CalendarError::Data(err) => (
+                match err {
+                    CalendarDataError::RateLimit(_) => StatusCode::TOO_MANY_REQUESTS,
+                    CalendarDataError::UserError => StatusCode::BAD_REQUEST,
+                    CalendarDataError::ServerError => StatusCode::INTERNAL_SERVER_ERROR,
+                },
+                err.to_string(),
+            ),
         }
         .into_response()
     }
