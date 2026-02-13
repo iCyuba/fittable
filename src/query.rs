@@ -3,6 +3,8 @@ use std::{
     ops::{Index, IndexMut},
 };
 
+use axum::extract::FromRequestParts;
+use axum_extra::extract::{Query, QueryRejection};
 use strum::EnumCount;
 
 use crate::json::EventType;
@@ -10,7 +12,7 @@ use crate::json::EventType;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EventTypeQuery([bool; EventType::COUNT]);
 
-pub type EventTypeMap = BTreeMap<EventType, Option<bool>>;
+type EventTypeMap = BTreeMap<EventType, Option<bool>>;
 
 impl Index<EventType> for EventTypeQuery {
     type Output = bool;
@@ -39,5 +41,21 @@ impl From<EventTypeMap> for EventTypeQuery {
         }
 
         base
+    }
+}
+
+impl<S> FromRequestParts<S> for EventTypeQuery
+where
+    S: Sync + Send,
+{
+    type Rejection = QueryRejection;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        let Query(res) = Query::<EventTypeMap>::from_request_parts(parts, state).await?;
+
+        Ok(res.into())
     }
 }
