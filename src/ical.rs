@@ -7,7 +7,10 @@ use axum::{
 use chrono_tz::Europe::Prague;
 use icalendar::{CalendarDateTime, Component, EventLike};
 
-use crate::json::{Event, Fittable};
+use crate::{
+    json::{Event, Fittable},
+    map::{Building, Coords},
+};
 
 pub struct Calendar {
     pub events: Vec<Event>,
@@ -89,6 +92,16 @@ where
                     event.starts_at.date_naive()
                 ),
             );
+
+            if let Ok(building) = Building::try_from(event.links.room.as_str()) {
+                let Coords(lat, long) = building.coords();
+                let room = serde_json::to_string(&event.links.room).unwrap_or_default();
+
+                v_event.add_property(
+                    format!("X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE={room}"),
+                    format!("geo:{lat},{long}"),
+                );
+            }
 
             if let Some(seq) = event.sequence_number {
                 v_event.sequence(seq as u32);

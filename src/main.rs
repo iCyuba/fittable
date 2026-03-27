@@ -7,6 +7,7 @@ pub mod auth;
 pub mod data;
 pub mod ical;
 pub mod json;
+pub mod map;
 pub mod query;
 pub mod ratelimit;
 pub mod route;
