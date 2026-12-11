@@ -65,7 +65,7 @@ pub enum EventType {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Links {
     pub course: String,
-    pub room: String,
+    pub room: Option<String>,
     pub teachers: Vec<String>,
     pub applied_exceptions: Option<Vec<i64>>,
 }
@@ -128,5 +128,18 @@ impl Display for Event {
         }
 
         write!(f, "{}", self.event_type)
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use crate::json::Fittable;
+
+    #[test]
+    fn parse_data() {
+        let data = std::fs::read_to_string("./data/latest.json").unwrap();
+        let data: Fittable = serde_json::from_str(&data).unwrap();
+
+        dbg!(data);
     }
 }

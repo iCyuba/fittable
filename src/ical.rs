@@ -82,7 +82,6 @@ where
             v_event.class(icalendar::Class::Public);
 
             v_event.add_property("SUMMARY", event.to_string());
-            v_event.add_property("LOCATION", &event.links.room);
             v_event.add_property("DESCRIPTION", c_name);
             v_event.add_property(
                 "URL",
@@ -93,14 +92,18 @@ where
                 ),
             );
 
-            if let Ok(building) = Building::try_from(event.links.room.as_str()) {
-                let Coords(lat, long) = building.coords();
-                let room = serde_json::to_string(&event.links.room).unwrap_or_default();
+            if let Some(room) = &event.links.room {
+                v_event.add_property("LOCATION", room);
 
-                v_event.add_property(
-                    format!("X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE={room}"),
-                    format!("geo:{lat},{long}"),
-                );
+                if let Ok(building) = Building::try_from(room.as_str()) {
+                    let Coords(lat, long) = building.coords();
+                    let room = serde_json::to_string(&event.links.room).unwrap_or_default();
+
+                    v_event.add_property(
+                        format!("X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE={room}"),
+                        format!("geo:{lat},{long}"),
+                    );
+                }
             }
 
             if let Some(seq) = event.sequence_number {
